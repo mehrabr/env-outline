@@ -1,0 +1,18 @@
+{
+  "schema_version": "0.3",
+  "as_of": "2026-06-25T07:17:01-07:00",
+  "platform": "macos",
+  "privileged": false,
+  "runtimes": [
+    {
+      "name": "python",
+      "version": "3.11.9",
+      "status": "ok",
+      "probed_via": "python3",
+      "extra": {
+        "venv": ".venv"
+      }
+    }
+  ],
+  "ports": []
+}

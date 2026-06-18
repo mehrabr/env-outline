@@ -1,0 +1,124 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/mehrabr/env-outline/schema/schema.json",
+  "title": "env-outline snapshot",
+  "description": "Frozen v0 contract (schema_version 0.3). Facts only; no narrative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "as_of", "platform", "privileged", "runtimes", "ports"],
+  "properties": {
+    "schema_version": { "const": "0.3" },
+    "as_of": { "type": "string", "description": "RFC3339 timestamp; the only field allowed to vary between identical runs" },
+    "platform": { "enum": ["linux", "macos", "container", "unsupported"] },
+    "privileged": { "type": "boolean" },
+    "runtimes": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/runtime" }
+    },
+    "ports": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/port" }
+    },
+    "env": { "$ref": "#/definitions/env" },
+    "tools": { "$ref": "#/definitions/tools" },
+    "caveats": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "definitions": {
+    "status": {
+      "enum": ["ok", "missing", "timeout", "denied", "partial", "unsupported", "unbound"]
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "status": { "$ref": "#/definitions/status" },
+        "probed_via": { "type": "string" },
+        "extra": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port", "proto", "guess", "owner", "status"],
+      "properties": {
+        "port": { "type": "integer" },
+        "proto": { "type": "string" },
+        "guess": { "type": ["string", "null"] },
+        "owner": { "type": ["string", "null"] },
+        "status": { "$ref": "#/definitions/status" }
+      }
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["safe", "sensitive"],
+      "properties": {
+        "safe": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "value"],
+            "properties": {
+              "name": { "type": "string" },
+              "value": { "type": "string" }
+            }
+          }
+        },
+        "sensitive": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "present", "length"],
+            "properties": {
+              "name": { "type": "string" },
+              "present": { "type": "boolean" },
+              "length": { "type": "integer" }
+            }
+          }
+        },
+        "manifest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "declared", "present", "missing"],
+          "properties": {
+            "source": { "type": "string" },
+            "declared": { "type": "integer" },
+            "present": { "type": "integer" },
+            "missing": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["present", "missing"],
+      "properties": {
+        "present": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "probed_via": { "type": "string" }
+            }
+          }
+        },
+        "missing": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

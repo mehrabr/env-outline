@@ -1,48 +1,146 @@
 // Command env-outline emits a compact, fact-only snapshot of the local machine
-// for a coding agent. Arg parsing lives here; everything else delegates.
+// for a coding agent. Arg parsing lives here; the work delegates to the engine,
+// probes, and renderer.
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
+	"github.com/mehrabr/env-outline/internal/engine"
 	"github.com/mehrabr/env-outline/internal/model"
 	"github.com/mehrabr/env-outline/internal/probe"
 	"github.com/mehrabr/env-outline/internal/render"
 )
+
+type config struct {
+	json     bool
+	timeout  time.Duration
+	axes     map[string]bool // empty means all
+	manifest string
+}
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 func run(args []string, stdout, stderr *os.File) int {
-	jsonOut := false
-	for _, a := range args {
-		switch a {
-		case "--json":
-			jsonOut = true
-		default:
-			fmt.Fprintf(stderr, "env-outline: unknown flag %q\n", a)
-			return 2
-		}
+	cfg, code, err := parseArgs(args)
+	if err != nil {
+		fmt.Fprintf(stderr, "env-outline: %v\n", err)
+		return code
 	}
 
+	doc := collect(cfg)
+
+	var out []byte
+	if cfg.json {
+		b, rerr := render.JSON(doc)
+		if rerr != nil {
+			fmt.Fprintf(stderr, "env-outline: render failed: %v\n", rerr)
+			return 3
+		}
+		out = b
+	} else {
+		out = []byte(render.Human(doc))
+	}
+	stdout.Write(out)
+	return 0
+}
+
+// collect assembles the snapshot. Until later stories add real axes it runs the
+// one fake runtime probe through the engine so the timeout path is exercised.
+func collect(cfg config) model.Document {
 	doc := model.Document{
 		SchemaVersion: model.SchemaVersion,
 		AsOf:          time.Now().Format(time.RFC3339),
 		Platform:      probe.Platform(),
 		Privileged:    os.Geteuid() == 0,
-		Runtimes:      []model.Runtime{probe.Fake()},
 		Ports:         []model.Port{},
 	}
 
-	out, err := render.JSON(doc)
-	if err != nil {
-		fmt.Fprintf(stderr, "env-outline: render failed: %v\n", err)
-		return 3
+	if cfg.wants("runtimes") {
+		task := engine.Task[model.Runtime]{
+			Run:       func(ctx context.Context) model.Runtime { return probe.Fake() },
+			OnTimeout: func() model.Runtime { return model.Runtime{Name: "python", Status: model.StatusTimeout} },
+		}
+		doc.Runtimes = engine.RunAll(cfg.timeout, []engine.Task[model.Runtime]{task})
 	}
-	_ = jsonOut // human projection lands in S1; S0 emits JSON only
-	stdout.Write(out)
-	return 0
+
+	return doc
+}
+
+func (c config) wants(axis string) bool {
+	if len(c.axes) == 0 {
+		return true
+	}
+	return c.axes[axis]
+}
+
+func parseArgs(args []string) (config, int, error) {
+	cfg := config{timeout: 500 * time.Millisecond}
+	for i := 0; i < len(args); i++ {
+		name, inline, hasInline := splitFlag(args[i])
+		next := func() (string, bool) {
+			if hasInline {
+				return inline, true
+			}
+			if i+1 < len(args) {
+				i++
+				return args[i], true
+			}
+			return "", false
+		}
+		switch name {
+		case "--json":
+			cfg.json = true
+		case "--timeout":
+			v, ok := next()
+			if !ok {
+				return cfg, 2, fmt.Errorf("--timeout needs a value in milliseconds")
+			}
+			ms, err := strconv.Atoi(v)
+			if err != nil || ms < 0 {
+				return cfg, 2, fmt.Errorf("--timeout: invalid milliseconds %q", v)
+			}
+			cfg.timeout = time.Duration(ms) * time.Millisecond
+		case "--axes":
+			v, ok := next()
+			if !ok {
+				return cfg, 2, fmt.Errorf("--axes needs a comma-separated list")
+			}
+			cfg.axes = parseAxes(v)
+		case "--manifest":
+			v, ok := next()
+			if !ok {
+				return cfg, 2, fmt.Errorf("--manifest needs a file path")
+			}
+			cfg.manifest = v
+		default:
+			return cfg, 2, fmt.Errorf("unknown flag %q", args[i])
+		}
+	}
+	return cfg, 0, nil
+}
+
+func splitFlag(arg string) (name, value string, hasValue bool) {
+	if eq := strings.IndexByte(arg, '='); eq >= 0 {
+		return arg[:eq], arg[eq+1:], true
+	}
+	return arg, "", false
+}
+
+func parseAxes(v string) map[string]bool {
+	out := map[string]bool{}
+	for _, a := range strings.Split(v, ",") {
+		a = strings.TrimSpace(a)
+		if a != "" {
+			out[a] = true
+		}
+	}
+	return out
 }

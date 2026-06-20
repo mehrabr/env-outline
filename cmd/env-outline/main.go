@@ -4,7 +4,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"strconv"
@@ -64,11 +63,7 @@ func collect(cfg config) model.Document {
 	}
 
 	if cfg.wants("runtimes") {
-		task := engine.Task[model.Runtime]{
-			Run:       func(ctx context.Context) model.Runtime { return probe.Fake() },
-			OnTimeout: func() model.Runtime { return model.Runtime{Name: "python", Status: model.StatusTimeout} },
-		}
-		doc.Runtimes = engine.RunAll(cfg.timeout, []engine.Task[model.Runtime]{task})
+		doc.Runtimes = engine.RunAll(cfg.timeout, probe.RuntimeTasks())
 	}
 
 	return doc

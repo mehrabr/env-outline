@@ -66,6 +66,11 @@ func collect(cfg config) model.Document {
 		doc.Runtimes = engine.RunAll(cfg.timeout, probe.RuntimeTasks())
 	}
 
+	if cfg.wants("tools") {
+		t := probe.Tools(cfg.timeout)
+		doc.Tools = &t
+	}
+
 	return doc
 }
 

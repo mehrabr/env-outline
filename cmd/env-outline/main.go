@@ -54,16 +54,25 @@ func run(args []string, stdout, stderr *os.File) int {
 // collect assembles the snapshot. Until later stories add real axes it runs the
 // one fake runtime probe through the engine so the timeout path is exercised.
 func collect(cfg config) model.Document {
+	privileged := os.Geteuid() == 0
 	doc := model.Document{
 		SchemaVersion: model.SchemaVersion,
 		AsOf:          time.Now().Format(time.RFC3339),
 		Platform:      probe.Platform(),
-		Privileged:    os.Geteuid() == 0,
+		Privileged:    privileged,
+		Runtimes:      []model.Runtime{},
 		Ports:         []model.Port{},
 	}
 
 	if cfg.wants("runtimes") {
 		doc.Runtimes = engine.RunAll(cfg.timeout, probe.RuntimeTasks())
+	}
+
+	if cfg.wants("ports") {
+		doc.Ports = probe.Ports(cfg.timeout)
+		if !privileged && anyDenied(doc.Ports) {
+			doc.Caveats = append(doc.Caveats, "running unprivileged; some port owners hidden")
+		}
 	}
 
 	if cfg.wants("tools") {
@@ -72,6 +81,15 @@ func collect(cfg config) model.Document {
 	}
 
 	return doc
+}
+
+func anyDenied(ports []model.Port) bool {
+	for _, p := range ports {
+		if p.Status == model.StatusDenied {
+			return true
+		}
+	}
+	return false
 }
 
 func (c config) wants(axis string) bool {

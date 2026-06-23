@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/mehrabr/env-outline/internal/engine"
+	"github.com/mehrabr/env-outline/internal/env"
 	"github.com/mehrabr/env-outline/internal/model"
 	"github.com/mehrabr/env-outline/internal/probe"
 	"github.com/mehrabr/env-outline/internal/render"
@@ -73,6 +74,11 @@ func collect(cfg config) model.Document {
 		if !privileged && anyDenied(doc.Ports) {
 			doc.Caveats = append(doc.Caveats, "running unprivileged; some port owners hidden")
 		}
+	}
+
+	if cfg.wants("env") {
+		e := env.Resolve(os.Environ())
+		doc.Env = &e
 	}
 
 	if cfg.wants("tools") {
@@ -146,10 +152,7 @@ func parseArgs(args []string) (config, int, error) {
 }
 
 func splitFlag(arg string) (name, value string, hasValue bool) {
-	if eq := strings.IndexByte(arg, '='); eq >= 0 {
-		return arg[:eq], arg[eq+1:], true
-	}
-	return arg, "", false
+	return strings.Cut(arg, "=")
 }
 
 func parseAxes(v string) map[string]bool {

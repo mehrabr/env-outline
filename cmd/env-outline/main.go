@@ -77,7 +77,10 @@ func collect(cfg config) model.Document {
 	}
 
 	if cfg.wants("env") {
-		e := env.Resolve(os.Environ())
+		environ := os.Environ()
+		e := env.Resolve(environ)
+		cwd, _ := os.Getwd()
+		e.Manifest = env.ManifestDiff(environ, cwd, cfg.manifest)
 		doc.Env = &e
 	}
 

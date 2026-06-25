@@ -2,12 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/mehrabr/env-outline/schema/schema.json",
   "title": "env-outline snapshot",
-  "description": "Frozen v0 contract (schema_version 0.3). Facts only; no narrative.",
+  "description": "Frozen v0 contract (schema_version 0.4). Facts only; no narrative.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "as_of", "platform", "privileged", "runtimes", "ports"],
   "properties": {
-    "schema_version": { "const": "0.3" },
+    "schema_version": { "const": "0.4" },
     "as_of": { "type": "string", "description": "RFC3339 timestamp; the only field allowed to vary between identical runs" },
     "platform": { "enum": ["linux", "macos", "container", "unsupported"] },
     "privileged": { "type": "boolean" },
@@ -79,10 +79,9 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["name", "present", "length"],
+            "required": ["name", "length"],
             "properties": {
               "name": { "type": "string" },
-              "present": { "type": "boolean" },
               "length": { "type": "integer" }
             }
           }

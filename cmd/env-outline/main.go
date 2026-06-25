@@ -58,7 +58,7 @@ func collect(cfg config) model.Document {
 	privileged := os.Geteuid() == 0
 	doc := model.Document{
 		SchemaVersion: model.SchemaVersion,
-		AsOf:          time.Now().Format(time.RFC3339),
+		AsOf:          model.Stamp(),
 		Platform:      probe.Platform(),
 		Privileged:    privileged,
 		Runtimes:      []model.Runtime{},

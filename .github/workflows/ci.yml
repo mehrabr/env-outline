@@ -25,6 +25,12 @@ jobs:
           go install honnef.co/go/tools/cmd/staticcheck@latest
           staticcheck ./...
       - name: test
+        # The secrets-boundary gate runs here, not as a separate job: the env
+        # classification corpus (TestClassifyCorpus) and the denylist-version
+        # assertion (TestDenylistVersionRecorded) make any change to redaction
+        # behavior fail CI. The no-network rule is the deliberate network gate,
+        # enforced at source level by audit.TestNoNetworkImports -- not an
+        # oversight that there is no runtime network check.
         run: go test ./...
       - name: determinism
         run: go test -run TestDeterminism -count=2 ./...

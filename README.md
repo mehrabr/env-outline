@@ -13,8 +13,8 @@ deliberately refuses to produce.
 
 ### Human
 
-Download the binary for your platform from the latest release and put it on your
-PATH, or build from source:
+Download the binary for your platform from the latest release (pending first
+release) and put it on your PATH, or build from source:
 
     go build -o env-outline ./cmd/env-outline
 
@@ -57,7 +57,7 @@ project keys.
 
 ## Design
 
-The contract is `schema/schema.json` (`schema_version 0.3`); the JSON is
+The contract is `schema/schema.json` (`schema_version 0.4`); the JSON is
 canonical and the human view is a pure projection of it, so the two never drift.
 Probes run in parallel under a per-probe timeout and never block; the command
 returns in bounded time even if every probe hangs. The tool makes zero network

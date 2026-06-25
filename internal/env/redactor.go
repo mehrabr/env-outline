@@ -25,7 +25,7 @@ func Resolve(environ []string) model.Env {
 		case Safe:
 			safe = append(safe, model.SafeVar{Name: name, Value: value})
 		case Sensitive:
-			sensitive = append(sensitive, model.SensitiveVar{Name: name, Present: true, Length: len(value)})
+			sensitive = append(sensitive, model.SensitiveVar{Name: name, Length: len(value)})
 		}
 	}
 

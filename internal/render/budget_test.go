@@ -7,10 +7,16 @@ import (
 	"github.com/mehrabr/env-outline/internal/render"
 )
 
-// budget is the default-snapshot ceiling. "More context hurts" (spec §0) is a
-// build-breaking rule, not advice: any axis that bloats the default view past
-// this fails CI.
-const budget = 400
+// Both ceilings are 400 but measure different surfaces, and both must hold.
+// jsonBudget is the §0 gate: the agent-facing JSON content (compact-serialized,
+// whitespace-independent) is what an agent ingests as context, so it is what
+// "more context hurts" actually bounds. humanBudget is a readability ceiling on
+// the human view. "More context hurts" is a build-breaking rule, not advice: any
+// axis that bloats either surface past its ceiling fails CI.
+const (
+	jsonBudget  = 400
+	humanBudget = 400
+)
 
 // estTokens approximates token count with the four-chars-per-token heuristic.
 // A real tokenizer is not worth a dependency for a ceiling check.
@@ -46,8 +52,8 @@ func fullDefaultDoc() model.Document {
 				{Name: "TZ", Value: "UTC"},
 			},
 			Sensitive: []model.SensitiveVar{
-				{Name: "DATABASE_URL", Present: true, Length: 61},
-				{Name: "OPENAI_API_KEY", Present: true, Length: 51},
+				{Name: "DATABASE_URL", Length: 61},
+				{Name: "OPENAI_API_KEY", Length: 51},
 			},
 			Manifest: &model.Manifest{Source: ".env.example", Declared: 6, Present: 5, Missing: []string{"STRIPE_WEBHOOK_SECRET"}},
 		},
@@ -63,10 +69,25 @@ func fullDefaultDoc() model.Document {
 	}
 }
 
-// TestTokenBudget is the gate: the default human snapshot stays under budget.
+// TestJSONTokenBudget is the primary §0 gate: the compact-serialized JSON
+// content -- the surface an agent actually ingests -- stays under budget. Pretty-
+// printing adds whitespace on top for humans; that whitespace is display, not
+// context, so it is excluded here on purpose.
+func TestJSONTokenBudget(t *testing.T) {
+	out, err := render.CompactJSON(fullDefaultDoc())
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if got := estTokens(string(out)); got > jsonBudget {
+		t.Fatalf("compact JSON content is %d tokens, over the %d budget:\n%s", got, jsonBudget, out)
+	}
+}
+
+// TestTokenBudget is the readability ceiling: the default human snapshot stays
+// under budget.
 func TestTokenBudget(t *testing.T) {
 	out := render.Human(fullDefaultDoc())
-	if got := estTokens(out); got > budget {
-		t.Fatalf("default snapshot is %d tokens, over the %d budget:\n%s", got, budget, out)
+	if got := estTokens(out); got > humanBudget {
+		t.Fatalf("default snapshot is %d tokens, over the %d budget:\n%s", got, humanBudget, out)
 	}
 }

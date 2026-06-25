@@ -42,7 +42,7 @@ func TestResolveRedactsValues(t *testing.T) {
 		t.Fatalf("sensitive tier = %+v", env.Sensitive)
 	}
 	s := env.Sensitive[0]
-	if s.Name != "OPENAI_API_KEY" || !s.Present || s.Length != len("sk-secretvalue1234567890") {
+	if s.Name != "OPENAI_API_KEY" || s.Length != len("sk-secretvalue1234567890") {
 		t.Fatalf("sensitive entry = %+v", s)
 	}
 }

@@ -3,8 +3,20 @@
 // into bytes, so JSON and human output can never drift.
 package model
 
+import "time"
+
 // SchemaVersion is the frozen contract version. Bumping it is a breaking change.
-const SchemaVersion = "0.3"
+// 0.4 dropped the redundant `present` field from sensitive entries.
+const SchemaVersion = "0.4"
+
+// Clock is the time source for as_of. The live path uses time.Now; tests pin it
+// to keep golden output deterministic.
+var Clock = time.Now
+
+// Stamp returns the as_of timestamp in RFC3339, drawn from the injectable Clock.
+func Stamp() string {
+	return Clock().Format(time.RFC3339)
+}
 
 // Status is the per-entry outcome. Values are lowercase and fixed; agents
 // branch on them, so they are part of the contract.
@@ -68,11 +80,11 @@ type SafeVar struct {
 }
 
 // SensitiveVar is a denylisted variable. Value never leaves the process; only
-// presence and length do.
+// length does. Appearing in the sensitive list is itself the presence signal, so
+// no explicit `present` field is carried.
 type SensitiveVar struct {
-	Name    string `json:"name"`
-	Present bool   `json:"present"`
-	Length  int    `json:"length"`
+	Name   string `json:"name"`
+	Length int    `json:"length"`
 }
 
 // Manifest is the declared-vs-present set operation over project-public keys.

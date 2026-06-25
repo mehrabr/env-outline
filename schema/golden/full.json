@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.3",
+  "schema_version": "0.4",
   "as_of": "2026-06-25T07:17:01-07:00",
   "platform": "macos",
   "privileged": false,
@@ -71,12 +71,10 @@
     "sensitive": [
       {
         "name": "DATABASE_URL",
-        "present": true,
         "length": 61
       },
       {
         "name": "OPENAI_API_KEY",
-        "present": true,
         "length": 51
       }
     ],

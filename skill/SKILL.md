@@ -68,5 +68,7 @@ Other fields:
   a shim, a bound port can front a dead service, a declared command may not run
   as-is. Treat the snapshot as observations and declarations, not guarantees.
 
-The whole document is bounded (~400 tokens by default). Asking for more axes adds
-context; add them only when the task needs them.
+The JSON snapshot's semantic content stays under 400 tokens by default. Pretty-
+printing adds whitespace on top for readability; the budget measures content,
+since that is what an agent ingests. Asking for more axes adds context; add them
+only when the task needs them.

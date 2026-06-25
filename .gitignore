@@ -4,6 +4,3 @@
 *.test
 *.out
 
-# the spec and build plan are working documents, not shipped source
-env-outline-spec.md
-env-outline-build-plan.md

@@ -40,6 +40,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: exercise container path
+        # The repo is bind-mounted, so it is owned by a different UID inside the
+        # container; git refuses it ("dubious ownership", exit 128) and Go's VCS
+        # stamping fails the build. We are not stamping a version here, so disable it.
         run: |
           docker run --rm -v "$PWD":/src -w /src golang:1.26 \
-            sh -c 'go build -o /tmp/env-outline ./cmd/env-outline && /tmp/env-outline --json'
+            sh -c 'go build -buildvcs=false -o /tmp/env-outline ./cmd/env-outline && /tmp/env-outline --json'

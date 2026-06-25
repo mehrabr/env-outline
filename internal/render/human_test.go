@@ -31,7 +31,9 @@ func TestHumanProjectsSameStruct(t *testing.T) {
 // other nondeterminism leaking into the rendered text.
 func TestHumanDeterministic(t *testing.T) {
 	doc := fixedDoc()
-	if render.Human(doc) != render.Human(doc) {
+	first := render.Human(doc)
+	second := render.Human(doc)
+	if first != second {
 		t.Fatal("human render is not deterministic")
 	}
 }
